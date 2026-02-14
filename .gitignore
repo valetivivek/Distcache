@@ -1,0 +1,8 @@
+/distcache
+/cmd/distcache-cli/distcache-cli
+*.test
+raft-data/
+.idea/
+.vscode/
+*.swp
+*.swo

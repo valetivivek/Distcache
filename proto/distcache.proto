@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package distcache;
+
+option go_package = "github.com/distcache/distcache/pkg/proto/distcache";
+
+// Cache service provides key-value cache operations.
+service Cache {
+  rpc Get(GetRequest) returns (GetResponse);
+  rpc Set(SetRequest) returns (SetResponse);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+  rpc BatchSet(BatchSetRequest) returns (BatchSetResponse);
+}
+
+// Cluster service provides cluster membership operations.
+service Cluster {
+  rpc Join(JoinRequest) returns (JoinResponse);
+  rpc Members(MembersRequest) returns (MembersResponse);
+}
+
+message GetRequest {
+  string key = 1;
+  bool stale = 2;  // If true, allow read from follower (non-linearizable)
+}
+
+message GetResponse {
+  bytes value = 1;
+  bool found = 2;
+  int64 ttl_seconds = 3;  // Remaining TTL, 0 if no expiry
+}
+
+message SetRequest {
+  string key = 1;
+  bytes value = 2;
+  int64 ttl_seconds = 3;  // 0 = no expiry
+}
+
+message SetResponse {
+  bool ok = 1;
+}
+
+message DeleteRequest {
+  string key = 1;
+}
+
+message DeleteResponse {
+  bool ok = 1;
+}
+
+message BatchSetRequest {
+  repeated BatchSetItem items = 1;
+}
+
+message BatchSetItem {
+  string key = 1;
+  bytes value = 2;
+  int64 ttl_seconds = 3;
+}
+
+message BatchSetResponse {
+  bool ok = 1;
+}
+
+message JoinRequest {
+  string node_id = 1;
+  string address = 2;
+}
+
+message JoinResponse {
+  bool success = 1;
+  string leader_address = 2;
+}
+
+message MembersRequest {}
+
+message MembersResponse {
+  repeated Member members = 1;
+}
+
+message Member {
+  string id = 1;
+  string address = 2;
+  bool is_leader = 3;
+}

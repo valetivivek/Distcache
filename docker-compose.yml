@@ -1,0 +1,97 @@
+services:
+  node1:
+    build: .
+    ports:
+      - "9000:9000"   # gRPC
+      - "9001:9001"   # Raft
+      - "9091:9091"   # Prometheus
+    environment:
+      NODE_ID: node1
+      BIND_ADDR: "0.0.0.0:9000"
+      RAFT_ADDR: "node1:9001"
+      RAFT_BIND_ADDR: "0.0.0.0:9001"
+      RAFT_DATA_DIR: /raft
+      PROMETHEUS_PORT: "9091"
+    volumes:
+      - node1-raft:/raft
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9091/metrics"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    networks:
+      - distcache
+
+  node2:
+    build: .
+    ports:
+      - "9002:9000"
+      - "9003:9001"
+      - "9092:9091"
+    environment:
+      NODE_ID: node2
+      BIND_ADDR: "0.0.0.0:9000"
+      RAFT_ADDR: "node2:9001"
+      RAFT_BIND_ADDR: "0.0.0.0:9001"
+      RAFT_DATA_DIR: /raft
+      JOIN_ADDR: "node1:9000"
+      PROMETHEUS_PORT: "9091"
+    volumes:
+      - node2-raft:/raft
+    depends_on:
+      - node1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9091/metrics"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    networks:
+      - distcache
+
+  node3:
+    build: .
+    ports:
+      - "9004:9000"
+      - "9005:9001"
+      - "9094:9091"
+    environment:
+      NODE_ID: node3
+      BIND_ADDR: "0.0.0.0:9000"
+      RAFT_ADDR: "node3:9001"
+      RAFT_BIND_ADDR: "0.0.0.0:9001"
+      RAFT_DATA_DIR: /raft
+      JOIN_ADDR: "node1:9000"
+      PROMETHEUS_PORT: "9091"
+    volumes:
+      - node3-raft:/raft
+    depends_on:
+      - node1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9091/metrics"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    networks:
+      - distcache
+
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    networks:
+      - distcache
+
+volumes:
+  node1-raft:
+  node2-raft:
+  node3-raft:
+
+networks:
+  distcache:
+    driver: bridge

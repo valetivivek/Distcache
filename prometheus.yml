@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'distcache'
+    static_configs:
+      - targets: ['node1:9091', 'node2:9091', 'node3:9091']
+        labels:
+          cluster: 'distcache'
